@@ -46,7 +46,7 @@ if [ -z "$URL" ]; then
 fi
 echo "[$(date '+%F %T')] 实例已起：${URL%%\?*}"
 
-# 公网入口健康检查：/ziwei/ 经 Caddy → dsh-passwords(3081) → DSH(3080) → 插件。
+# 公网入口健康检查：/ziwei/ 经 Caddy(443) → dsh-gate(127.0.0.1:3083，DSH 进程内) → DSH(3080) → 插件。
 # 未登录时应当是登录跳转/401，绝不能是 404（404 = 网关或插件没把路径交给 DSH）。
 EDGE=$(curl -sk -o /dev/null -w '%{http_code}' --resolve dsh.frankfurtlin.top:443:127.0.0.1 \
   https://dsh.frankfurtlin.top/ziwei/ 2>/dev/null)

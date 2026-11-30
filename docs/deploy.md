@@ -7,7 +7,7 @@
 | DSH 宿主 | `~/.nvm/.../bin/dsh --profile web` | `127.0.0.1:3080` | `deepseek-harness.service` |
 | 插件 | `/opt/dsh/dsh-ziwei`（本仓库） | 借 3080 | 跟着宿主 |
 | 排盘应用 | 本仓库 `app/` | `127.0.0.1:8815` | `dsh-ziwei-app.service` |
-| 登录网关 | dsh-passwords | `3081` | 转给 3080 |
+| 登录网关 | dsh-gate（profile 插件，进程内起 3083） | `3083` | 转给 3080 |
 | Caddy | `/etc/caddy/Caddyfile` | `*:80/*:443` | `caddy.service` |
 
 只在 `127.0.0.1` 上监听，公网只能经 Caddy + 登录网关进来。
@@ -157,7 +157,6 @@ cp ~/.dsh/.credentials.yaml ~/.dsh-ztest/.credentials.yaml   # 否则模型报 n
 cp ~/.dsh/storages/workspace.json ~/.dsh-ztest/storages/workspace.json  # 否则没 Workspace
 
 cd ~/.dsh-ztest && DSH_HOME=~/.dsh-ztest \
-  DSH_PASSWORDS_ENV_FILE=~/.dsh/dsh-passwords/.env \
   setsid nohup ~/.nvm/versions/node/v24.21.0/bin/dsh \
   --profile ztest --no-open --host 127.0.0.1 --port 3099 > /tmp/ztest.log 2>&1 &
 
@@ -165,8 +164,7 @@ cd ~/.dsh-ztest && DSH_HOME=~/.dsh-ztest \
 pkill -f '[n]ode .*dsh --profile ztest'
 ```
 
-测试实例会打两条无害告警：`dsh-passwords` 抢 3081（「等待其释放后接管」）、
-`better-sidebar` 找不到 `@deepseek-ai/dsh-settings`（仅该实例）。
+测试实例会打一条无害告警：`better-sidebar` 找不到 `@deepseek-ai/dsh-settings`（仅该实例）。
 
 ## 回滚
 

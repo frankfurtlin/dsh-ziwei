@@ -175,7 +175,6 @@ if (( STATIC_ONLY == 0 )); then
       cd "$CHECK_HOME" || exit 1
       DSH_HOME="$CHECK_HOME" \
       DSH_ZIWEI_BIRTH_FILE="$DSH_ZIWEI_BIRTH_FILE" \
-      DSH_PASSWORDS_ENV_FILE="$REAL_HOME/dsh-passwords/.env" \
       setsid nohup "$DSH_BIN" --profile "$PROFILE" --no-open --host 127.0.0.1 --port "$PORT" \
         >"$CHECK_HOME/dsh.log" 2>&1 &
       echo $! > "$CHECK_HOME/dsh.pid"

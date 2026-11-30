@@ -15,7 +15,7 @@
 ## 30 秒速览
 
 ```text
-浏览器 ──https──> Caddy ──> dsh-passwords(3081) ──> DSH(3080) ──┬─ 侧栏「紫微斗数」面板
+浏览器 ──https──> Caddy ──> dsh-gate(3083) ──> DSH(3080) ──┬─ 侧栏「紫微斗数」面板
                                                                  └─ /ziwei/* 前缀路由（插件 host 半）
                                                                       ├─ /ziwei/ai    → ctx.llm.stream() 流式解读
                                                                       ├─ /ziwei/birth → ~/.dsh/ziwei/birth.json

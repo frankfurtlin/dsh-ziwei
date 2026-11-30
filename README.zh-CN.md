@@ -272,7 +272,7 @@ npm run check     # node --check lib/index.js && node --check client.js
 ```bash
 # 1) 起实例（profile 目录 ~/.dsh-ztest 是生产 web profile 的只读链接副本；
 #    nvm 装的 dsh 不在 PATH 上时，把 `dsh` 换成它的绝对路径）
-DSH_HOME=~/.dsh-ztest DSH_PASSWORDS_ENV_FILE=~/.dsh/dsh-passwords/.env \
+DSH_HOME=~/.dsh-ztest \
   setsid nohup dsh \
   --profile ztest --no-open --host 127.0.0.1 --port 3099 > /tmp/ztest.log 2>&1 &
 
