@@ -68,7 +68,7 @@ scripts/install-hooks.sh    # 装 pre-commit：静态检查不过就提交不了
 
 ### 鉴权与入口（1、4–10）
 
-- 未登录 `GET /ziwei/` 必须 401（插件 host 半用 `ctx.connection.requestRejection` 挡，不靠应用自己）；
+- 未登录 `GET /ziwei/` 必须 401（插件 host 半用 DSH 鉴权闸门挡：0.3 的 `requestRejection`，或 0.4+ 的 `isTrustedRequest` + `connection:authentication.authenticate`，不靠应用自己）；
 - 侧栏出现「紫微斗数」按钮，且顺序落在 Automation tasks（order 10）与 Skill Center（order 30）之间；
 - 点击打开主面板，主面板里的 iframe 能渲染排盘页；
 - 登录态 `/ziwei/` 返回 200；

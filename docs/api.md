@@ -1,7 +1,9 @@
 # 接口（host 半）
 
-三个入口都挂在 `/ziwei` 前缀下，**都先过 DSH 的登录闸门**（`ctx.connection.requestRejection`）：
-未登录 401，Host/Origin 不可信 403，公网没有第二条路能进来。
+三个入口都挂在 `/ziwei` 前缀下，**都先过 DSH 的登录闸门**（DSH ≤0.3 用
+`ctx.connection.requestRejection`；0.4+ 用 `isTrustedRequest` +
+`connection:authentication.authenticate`）：未登录 401，Host/Origin 不可信 403，
+公网没有第二条路能进来。
 
 | 方法 | 路径 | 处理者 | 作用 |
 | --- | --- | --- | --- |

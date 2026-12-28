@@ -204,7 +204,13 @@ scripts/install-hooks.sh    # 装 pre-commit，静态不过就提交不了
 
 ### 安全模型
 
-`lib/index.js` 在每个请求上调用宿主注入的 `ctx.connection.requestRejection(req)`：
+`lib/index.js` 的 `rejectUnprivileged()` 复用 DSH 的登录闸门：
+
+- DSH ≤ 0.3：`connection.requestRejection(req)`
+- DSH 0.4+：先 `connection.isTrustedRequest(req)` 做 Host/Origin 校验，再
+  `connection:authentication.authenticate(req)` 校验登录态（`connection:authentication`
+  用 `ctx.get(..., false)` 惰性读取，不加入静态 `inject`，旧版 profile 仍能激活）
+- 两代接口都不可用或校验异常：按 401 拒绝（fail-closed）
 
 - 不是受信 Host/Origin → 403
 - 没有 DSH 登录态 → 401

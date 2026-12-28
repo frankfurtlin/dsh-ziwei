@@ -79,7 +79,7 @@ There is no second API key: readings go through `ctx.llm.stream()` with whicheve
 ## What it doesn't do
 
 - It needs the companion Next.js app running on `127.0.0.1:8815`. Without it the panel renders an empty frame.
-- It has no authentication of its own. `/ziwei/*` sits behind the DSH login gate (401 without a session), other paths stay 404, and the app is not reachable without that login.
+- It has no authentication of its own. `/ziwei/*` sits behind the DSH login gate — `connection.requestRejection` on DSH ≤ 0.3, or `connection.isTrustedRequest` + `connection:authentication.authenticate` on 0.4+ (401 without a session, 403 for an untrusted Host/Origin). Other paths stay 404, and the app is not reachable without that login.
 - There is exactly one reading path: the plugin's `/ziwei/ai` → the host's default model, on your quota. The app's old `/api/interpret` is gone, so there is no second configuration to tune.
 - **让 DSH 解读** needs at least one Workspace and relies on the browser's `execCommand` for draft insertion; when that fails the digest falls back to the clipboard.
 - Restoring a saved birth restores the chart only — no reading is generated until you ask for one.

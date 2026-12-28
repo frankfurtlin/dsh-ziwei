@@ -47,8 +47,15 @@ DSH 插件（`dsh-ziwei`）在宿主里注册一个侧栏面板 + 一个 `/ziwei
 插件注册的路由**默认不鉴权**，所以 `lib/index.js` 每个请求先调：
 
 ```js
-ctx.get('connection', false)?.requestRejection(req)   // 403 不可信 Host/Origin，401 未登录，undefined 放行
+// DSH ≤ 0.3
+connection.requestRejection(req)                       // 403 / 401 / undefined
+// DSH 0.4+
+connection.isTrustedRequest(req)                       // false → 403
+connection:authentication.authenticate(req)            // { rejection } / { peer }
 ```
+
+`connection:authentication` 用 `ctx.get('connection:authentication', false)` 惰性读取，不加入静态
+`inject`，否则 0.2/0.3 下插件不会激活。两代接口都不可用或校验异常时按 401 拒绝。
 
 - 未登录：`/ziwei/` 返回 **401**（浏览器直接看是 `dsh web authentication required`）；
 - 带登录 cookie：正常 200，iframe 里的相对路径请求自动带 cookie，所以应用内的

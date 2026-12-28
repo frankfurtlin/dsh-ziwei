@@ -443,6 +443,17 @@
 隔离实例上 `verify.mjs` 47 项曾全过。之后反复重跑时偶发上游模型首字 20s+、空响应，
 以及新会话草稿未填入——都是验收环境/模型侧的老 flake，与样式改动无关（同样的用例上一轮 47/47）。
 
+## 21. DSH 0.4 兼容（2026-12-28）
+
+DSH 0.4.0-rc.1 移除了 `connection.requestRejection(req)`，host 半的登录闸门在 0.4 上会直接 401。
+`rejectUnprivileged()` 现在同时支持两代接口：≤0.3 走 `requestRejection`；0.4+ 先用
+`isTrustedRequest(req)` 做 Host/Origin 校验，再用 `connection:authentication.authenticate(req)`
+校验登录态。`connection:authentication` 通过 `ctx.get(..., false)` 惰性读取，不加入静态
+`inject`（否则 0.2/0.3 下插件不会激活）。取不到接口或校验抛错时按 401 拒绝。
+
+线上 DSH 0.4.0-rc.1 实测：`/ziwei/` 无 cookie 401、带 DSH cookie 通过鉴权返回 308；
+旧版分支保持原样。
+
 ## 提交记录
 
 
