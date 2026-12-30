@@ -4,6 +4,22 @@
 time: there is no bug bounty, no guaranteed response time, and no security team. That said,
 reports are taken seriously and handled as quickly as possible.
 
+## 安全不变量（项目特有）
+
+- `/ziwei/*` 的每个请求都必须在插件入口先过 DSH 登录闸门；校验缺失或异常按 401 拒绝（fail-closed），未登录不能读到排盘应用或生辰接口。
+- 排盘应用（`app/`）自身没有鉴权，只能监听回环地址 `127.0.0.1:8815`；`/ziwei` 只能经 DSH 登录态访问，公网不得存在绕过 DSH 的入口。
+- 生辰数据只写 `$DSH_HOME/ziwei/birth.json`（0600，临时文件 + rename），接口只返回相对路径；解读只走宿主 `ctx.llm`，应用不持有第二种 provider 凭据。
+- `DELETE /ziwei/birth` 默认只清当前记录，历史保留；只有显式 `?scope=all` 才清空全部。分享链接里的生辰只用于本次渲染，不写回服务端记录。
+
+## 严重程度口径
+
+- 高：未登录可从非本机访问 `/ziwei/*` 或读取生辰数据；本机文件读取/执行；DSH 模型凭据泄漏；跨用户数据泄露。
+- 中：已登录的同实例用户越权读取其他记录（当前按单用户设计，不支持多用户部署）；存储型 XSS；越过单用户假设的持久化额度滥用。
+- 低：需要本机同用户 shell/root 才能触发的问题；仅在主动打开调试开关时写入宿主日志的数据；未被本仓库代码放大的第三方依赖 CVE。
+- 不适用：运维把 3080/8815 暴露到公网、移除或绕过 DSH 登录网关、提交真实凭据等，属于下文的 out of scope。
+
+威胁模型与信任边界见 [docs/security/threat-model.md](docs/security/threat-model.md)。
+
 ## Reporting a vulnerability
 
 **Do not open a public issue, discussion, or pull request containing exploit details, a

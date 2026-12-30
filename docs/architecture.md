@@ -44,18 +44,22 @@ DSH 插件（`dsh-ziwei`）在宿主里注册一个侧栏面板 + 一个 `/ziwei
 公网访问路径：`浏览器 → Caddy(443) → dsh-gate(127.0.0.1:3083，跑在 DSH 进程内) → DSH(3080) → 插件`。
 （旧登录网关 `dsh-passwords`/3081 已于 2026-11-27 下线，由自研 `dsh-gate` 接管。）
 
-插件注册的路由**默认不鉴权**，所以 `lib/index.js` 每个请求先调：
+DSH ≤ 0.3 的插件路由默认不鉴权；DSH 0.4+ 的 webServer 在调用 handler 前会按默认
+`required` 策略走 `connection` 授权。无论哪一代，`lib/index.js` 仍在每个请求入口显式调用
+`rejectUnprivileged()`（兼容旧版 + 纵深防御），并按接口是否存在选择分支：
 
 ```js
-// DSH ≤ 0.3
+// DSH ≤ 0.3：requestRejection 存在
 connection.requestRejection(req)                       // 403 / 401 / undefined
-// DSH 0.4+
-connection.isTrustedRequest(req)                       // false → 403
-connection:authentication.authenticate(req)            // { rejection } / { peer }
+// DSH 0.4+：只认 isTrustedRequest 存在（不用 connection.admit 当版本标记）
+connection.isTrustedRequest(req) === true              // 非严格 true → 403
+connection:authentication.authenticate(req)            // { rejection: 数字 } / 含 peer 的对象
 ```
 
-`connection:authentication` 用 `ctx.get('connection:authentication', false)` 惰性读取，不加入静态
-`inject`，否则 0.2/0.3 下插件不会激活。两代接口都不可用或校验异常时按 401 拒绝。
+`connection:authentication` 用 `ctx.get('connection:authentication', false)` 每请求惰性读取，不加入
+静态 `inject`，否则 0.2/0.3 下插件不会激活。0.4 分支要求 `isTrustedRequest` 严格 `=== true`；
+auth 服务缺失、`authenticate` 非函数、返回值不是 `{ rejection: 数字 }` 或含 `peer` 的对象时一律
+按 401 拒绝；任何异常同样 → 401（fail-closed）。两代接口都不存在也按 401 拒绝。
 
 - 未登录：`/ziwei/` 返回 **401**（浏览器直接看是 `dsh web authentication required`）；
 - 带登录 cookie：正常 200，iframe 里的相对路径请求自动带 cookie，所以应用内的
