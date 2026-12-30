@@ -6,7 +6,7 @@
 
 ```bash
 bash scripts/check.sh              # 全套：静态 → app 构建/重启 → 隔离 DSH 实例真实浏览器 e2e（约 2–3 分钟）
-bash scripts/check.sh --static     # 只静态：6 个 node --check、宿主鉴权单测、app tsc --noEmit、app 内核回归（约 40 秒）
+bash scripts/check.sh --static     # 只静态：7 个 node --check、宿主单测、app tsc --noEmit、app 内核回归（约 40 秒）
 bash scripts/check.sh --no-build   # 跳过 app 构建，仍重启 app 并跑隔离实例 e2e
 scripts/install-hooks.sh           # pre-commit 自动跑 --static
 ```
@@ -37,7 +37,7 @@ node app/test-persistence.mjs --url "<DSH 地址>/ziwei/chart" --token <token> -
 
 ## 自动化检查
 
-- `scripts/check.sh --static`：对 6 个文件做 `node --check`；`node --test test/*.test.mjs` 的宿主鉴权单测（假 ctx/req/res）；`app` 的 `tsc --noEmit`；`app npm test` 的 10 组排盘内核回归。
+- `scripts/check.sh --static`：对 7 个文件做 `node --check`；`node --test test/*.test.mjs` 的宿主单测（假 ctx/req/res，覆盖鉴权、限流与安全响应头）；`app` 的 `tsc --noEmit`；`app npm test` 的 10 组排盘内核回归。
 - `scripts/check.sh` 全套还会：`app` 的 `next build`；重启 `dsh-ziwei-app.service` 并等 8815 返回 200；在 `/tmp/dsh-ziwei-check` 起隔离 DSH（独立端口、DSH_HOME、会话、生辰文件），先跑 `app/test-persistence.mjs`，再跑 `verify.mjs --ask`。脚本用 trap 清理进程，但会留下 `/tmp/dsh-ziwei-check`（含日志）与 `verification/check/`。
 - `verify.mjs` 覆盖：未登录 401、侧栏入口与顺序、面板/iframe、起盘、主题/撑满/宠物让位、生辰服务端存储与默认删除语义、最近生辰、复制摘要、解读面板 SSE/切 tab/追问、概览抽屉、点星详情、分享弹层/PNG/链接还原、多视图、会话草稿/剪贴板、无本机路径泄漏、无 console 报错等。
 - `app/test-persistence.mjs` 覆盖：清空/起盘写服务端、表单快照、重载/全新浏览器上下文恢复、生辰管理（列出/编辑/删除）、忘记当前保留历史、手机 390×844 布局，以及结束时完整回放原有历史。
@@ -69,5 +69,5 @@ node app/test-persistence.mjs --url "<DSH 地址>/ziwei/chart" --token <token> -
 - 没有 `dsh`/`systemd`/Playwright 时，至少跑 `scripts/check.sh --static` 与 `npm run check`；对改动的 host/client/app 文件做语法/类型自检。
 - UI 仍应在可用的真实 DSH 实例上走一遍上面的手工步骤并截图；做不到时把代码评审与静态结果如实标为「未做 UI 验证」，不要用构建成功代替。
 - 模型质量、首字延迟、流式节奏受 provider 影响，自动化只能断言语义片段与时长阈值；需要时用 `DSH_ZIWEI_AI_DEBUG=1` 临时看宿主日志，用完关闭。
-- 鉴权/安全改动需补人工检查：未登录 401、`/ziwei/birth` 不泄漏绝对路径、分享盘不回写、同源消息校验；宿主鉴权单测只覆盖接口分支（fake ctx/req/res），未覆盖真实 Host/Origin、CSRF、XSS 扫描或多用户场景。
+- 鉴权/安全改动需补人工检查：未登录 401、`/ziwei/birth` 不泄漏绝对路径、分享盘不回写、同源消息校验；宿主单测只覆盖接口分支与回环桩上游（fake ctx/req/res），未覆盖真实 Host/Origin、CSRF、XSS 扫描或多用户场景。安全头/限流的 HTTP 集成测试也只在 Node 里用假 res 断言，未做浏览器端 CSP 拦截验证。
 - 生产上线前按 `docs/deploy.md` 使用 `systemd-run --on-active=… --unit=… /path/to/restart-and-verify.sh` 脱离会话执行；它会重启 DSH（打断当前轮次）并跑生产验收。没有运行就不要声称生产验收通过。

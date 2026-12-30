@@ -27,7 +27,7 @@ jobs:
           node-version: '24'
 
       # app/ 是内嵌的 Next.js 应用（独立 package.json / lockfile），--static 会跑
-      # node --check、app 的 tsc --noEmit 与 10 组内核回归（tsx），以及宿主鉴权单测。
+      # node --check、app 的 tsc --noEmit 与 10 组内核回归（tsx），以及宿主单测（鉴权/限流/安全头）。
       - name: 安装 app 依赖
         run: npm ci --no-audit --no-fund
         working-directory: app

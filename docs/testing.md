@@ -31,8 +31,8 @@ scripts/install-hooks.sh    # 装 pre-commit：静态检查不过就提交不了
 
 | 检查 | 说明 |
 | --- | --- |
-| `node --check` × 6 | `lib/index.js`、`lib/ai.js`、`lib/birth-store.js`、`client.js`、`verify.mjs`、`app/test-persistence.mjs` |
-| 宿主鉴权单测 | `node --test test/*.test.mjs`：假 ctx/req/res 覆盖 ≤0.3 `requestRejection` 与 0.4+ `isTrustedRequest` + `connection:authentication.authenticate` 的 401/403/503、接口缺失、异常与畸形返回值 |
+| `node --check` × 7 | `lib/index.js`、`lib/ai.js`、`lib/birth-store.js`、`lib/security-headers.js`、`client.js`、`verify.mjs`、`app/test-persistence.mjs` |
+| 宿主单测 | `node --test test/*.test.mjs`：`auth-gate` 覆盖 ≤0.3 `requestRejection` 与 0.4+ `isTrustedRequest` + `connection:authentication.authenticate` 的 401/403/503、接口缺失、异常与畸形返回值；`ai-rate-limit` 覆盖固定窗口、按连接地址计数与 429 不调用模型；`security-headers` 覆盖鉴权失败/反代/生辰/405 的响应头（假 ctx/req/res + 回环桩上游） |
 | `tsc --noEmit` | 内嵌应用全量类型检查（`app/` 是 Next.js + TS） |
 | `npm test`（10 组） | 排盘内核回归：盘面完整性、DST、真太阳时校正、立春边界、红鸾天喜、名人时辰、iztro 时辰索引、不存在的公历日期、双四化同宫、中性命名 |
 

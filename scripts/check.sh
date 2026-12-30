@@ -7,7 +7,7 @@
 #   scripts/check.sh --no-build # 跳过 next build / 重启应用（只改了插件代码时用）
 #
 # 它做的事：
-#   1. 静态：node --check（host 半 + client 半 + 验收脚本）、宿主鉴权单测、app 的 tsc --noEmit、app 的内核回归测试；
+#   1. 静态：node --check（host 半 + client 半 + 验收脚本）、宿主单测（鉴权/限流/安全头）、app 的 tsc --noEmit、app 的内核回归测试；
 #   2. 构建：app/npm run build，然后重启 dsh-ziwei-app.service（插件反代的就是它）；
 #   3. 端到端：在 /tmp/dsh-ziwei-check 里起一个**隔离的** DSH 实例（独立 DSH_HOME、独立端口 3099（被占用时自动顺延）、
 #      独立会话与 cookie），用真实浏览器跑 verify.mjs（47 项）与 app/test-persistence.mjs（29 项），
@@ -78,7 +78,7 @@ mkdir -p "$OUT/logs"
 say "1/3 静态检查"
 
 static_ok=1
-for file in lib/index.js lib/ai.js lib/birth-store.js client.js verify.mjs; do
+for file in lib/index.js lib/ai.js lib/birth-store.js lib/security-headers.js client.js verify.mjs; do
   if node --check "$ROOT/$file" >"$OUT/logs/syntax-$(basename "$file").log" 2>&1; then
     ok "语法：$file"
   else
@@ -93,7 +93,7 @@ node --check "$APP/test-persistence.mjs" >"$OUT/logs/syntax-persistence.log" 2>&
 
 run "app 类型检查（tsc --noEmit）" bash -c "cd '$APP' && npx tsc --noEmit" || static_ok=0
 run "app 内核回归（10 组）" bash -c "cd '$APP' && npm test --silent" || static_ok=0
-run "宿主鉴权单测（node:test）" bash -c "cd '$ROOT' && node --test test/*.test.mjs" || static_ok=0
+run "宿主单测（鉴权限流与安全头，node:test）" bash -c "cd '$ROOT' && node --test test/*.test.mjs" || static_ok=0
 
 if (( STATIC_ONLY )); then
   # 静态模式到此为止

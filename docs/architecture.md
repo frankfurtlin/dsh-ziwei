@@ -67,6 +67,10 @@ auth 服务缺失、`authenticate` 非函数、返回值不是 `{ rejection: 数
 - 公网 `hermes.frankfurtlin.top/ziwei/` 已经**摘掉**（Caddy 里那段 `handle /ziwei*`
   改成注释保留），未登录访问 404；`dsh.frankfurtlin.top/ziwei/` 走登录网关，未登录 302。
 
+通过闸门后，`/ziwei/*` 的所有响应（包括反代上游、`/ziwei/birth`、`/ziwei/ai` 与
+401/405/429/502 等错误）统一附加基础安全头；CSP 的 `frame-ancestors` 只允许 `'self'`，
+以保持 DSH 同源 iframe 嵌入。完整头列表见 [api.md](./api.md)。
+
 ## 三个入口的分工
 
 | 路径 | 谁处理 | 说明 |
@@ -74,6 +78,10 @@ auth 服务缺失、`authenticate` 非函数、返回值不是 `{ rejection: 数
 | `/ziwei/ai` | `lib/ai.js` | POST，SSE 流式；用宿主当前模型（`agentDefaultModel.currentSelection()`） |
 | `/ziwei/birth` | `lib/birth-store.js` | GET/POST/DELETE，读写 `$DSH_HOME/ziwei/birth.json`（0600） |
 | 其它 `/ziwei/*` | 反代 → `127.0.0.1:8815` | 剥 hop-by-hop 头，补 `x-forwarded-*`，上游挂了回 502 |
+
+`/ziwei/ai` 在调用模型前按连接来源地址做进程内固定窗口限流（默认 60 秒 20 次，可用
+`DSH_ZIWEI_AI_RATE_LIMIT` / `DSH_ZIWEI_AI_RATE_WINDOW_MS` 调整，`0` 关闭）；超限回 429，
+不会进入 `ctx.llm.stream()`。
 
 ## 数据存在哪
 

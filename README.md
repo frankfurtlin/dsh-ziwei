@@ -70,6 +70,8 @@ Open **紫微斗数** under the plugin group. Choose a Gregorian or lunar date, 
 | `DSH_ZIWEI_BIRTH_FILE` | `$DSH_HOME/ziwei/birth.json` | server-side birth store, created with mode `0600` |
 | `DSH_ZIWEI_UPSTREAM_PORT` | `8815` | loopback port the `/ziwei` proxy targets |
 | `DSH_ZIWEI_AI_REASONING` | `low` | reasoning effort for readings (`off`/`minimal`/`low`/`medium`/`high`); low is what keeps the first token inside 90 seconds |
+| `DSH_ZIWEI_AI_RATE_LIMIT` | `20` | max `POST /ziwei/ai` requests per connection address per window; `0` disables the limiter |
+| `DSH_ZIWEI_AI_RATE_WINDOW_MS` | `60000` | fixed-window length in milliseconds for that limit |
 | `DSH_ZIWEI_AI_DEBUG` | unset | set to `1` to log the SSE chunks of a reading |
 | `DSH_HOME` | `~/.dsh` | parent directory of the birth store |
 | `NEXT_PUBLIC_BASE_PATH` | `/ziwei` | build-time base path of the app; must match the proxy prefix |
@@ -82,6 +84,7 @@ There is no second API key: readings go through `ctx.llm.stream()` with whicheve
 - It has no authentication of its own. `/ziwei/*` sits behind the DSH login gate — `connection.requestRejection` on DSH ≤ 0.3, or `connection.isTrustedRequest` + `connection:authentication.authenticate` on 0.4+ (401 without a session, 403 for an untrusted Host/Origin). Other paths stay 404, and the app is not reachable without that login.
 - There is exactly one reading path: the plugin's `/ziwei/ai` → the host's default model, on your quota. The app's old `/api/interpret` is gone, so there is no second configuration to tune.
 - **让 DSH 解读** needs at least one Workspace and relies on the browser's `execCommand` for draft insertion; when that fails the digest falls back to the clipboard.
+- The `/ziwei/ai` rate limit is an in-process fixed window keyed by connection address, not a per-user quota; it resets on restart and all browser clients may share one bucket behind a local reverse proxy.
 - Restoring a saved birth restores the chart only — no reading is generated until you ask for one.
 - Birth data is one JSON file for this install (`0600`): no multi-user separation and no sync between machines.
 

@@ -15,6 +15,13 @@
 调试时手工调用要带登录 cookie：先 `curl -c /tmp/jar "<dsh地址>/?token=…"`。
 测试实例上的 token 每次启动都变，取法见 [deploy.md](./deploy.md#取-token)。
 
+所有 `/ziwei/*` 响应（含鉴权失败、反代上游、SSE 与 4xx/5xx）都统一附加基础安全头：
+`X-Content-Type-Options: nosniff`、`Referrer-Policy: no-referrer`、
+`Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()`、
+`Content-Security-Policy: frame-ancestors 'self'; object-src 'none'; base-uri 'self'`、
+`X-Frame-Options: SAMEORIGIN`。CSP 的 `frame-ancestors 'self'` 允许 DSH 同源 iframe 嵌入；
+未设置 `script-src`（Next.js 的内联主题脚本需要放宽脚本策略）。
+
 ---
 
 ## 1. `POST /ziwei/ai` — 模型解读（SSE）
@@ -50,6 +57,11 @@ x-ziwei-thread: 6f1c2b0e-3a44-4f0b-9c1d-2f4a5c6d7e8f
 请求头 `x-ziwei-thread`：8–128 位 `[\w.:-]`。它会作为 `sessionId` 传给模型适配器
 （opencode 这类路由要求 `x-opencode-session`，没有就 400 `MissingSessionID`）。
 内嵌页按页面生成一个 UUID，同一页面里的追问复用同一个值。
+
+限流：在调用模型前按**连接来源地址**做进程内固定窗口限制，默认 60 秒 20 次；
+`DSH_ZIWEI_AI_RATE_LIMIT` 覆盖次数（`0` 关闭），`DSH_ZIWEI_AI_RATE_WINDOW_MS`
+覆盖窗口毫秒。超限返回 `429` 与 `Retry-After`（秒），不会调用 `ctx.llm.stream()`。
+限流状态不跨进程、重启即清空；经本机反代/网关时多个浏览器客户端可能共享同一来源地址。
 
 ### 响应（`text/event-stream`）
 
@@ -99,6 +111,7 @@ data: {"type":"done"}
 | 405 | 不是 POST | `{"error":"只接受 POST"}` |
 | 503 | `ctx.llm` 不可用 | `{"error":"DSH 的模型服务没有就绪（ctx.llm 不可用）。"}` |
 | 503 | 没有默认模型 | `{"error":"还没有选中模型：请在 DSH 的「设置 → 模型」里选一个默认模型，再回来解读。"}` |
+| 429 | 超过限流配额 | `{"error":"解读请求过于频繁，请稍后再试。"}`，另带 `Retry-After` 秒数头 |
 | 400 | 请求体不是 JSON / 缺 digest | `{"error":"…"}` |
 
 ### 手工验证

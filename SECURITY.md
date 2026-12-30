@@ -10,6 +10,8 @@ reports are taken seriously and handled as quickly as possible.
 - 排盘应用（`app/`）自身没有鉴权，只能监听回环地址 `127.0.0.1:8815`；`/ziwei` 只能经 DSH 登录态访问，公网不得存在绕过 DSH 的入口。
 - 生辰数据只写 `$DSH_HOME/ziwei/birth.json`（0600，临时文件 + rename），接口只返回相对路径；解读只走宿主 `ctx.llm`，应用不持有第二种 provider 凭据。
 - `DELETE /ziwei/birth` 默认只清当前记录，历史保留；只有显式 `?scope=all` 才清空全部。分享链接里的生辰只用于本次渲染，不写回服务端记录。
+- `/ziwei/*` 的响应统一带基础安全头（`nosniff`、`Referrer-Policy`、`Permissions-Policy`、CSP `frame-ancestors 'self'; object-src 'none'; base-uri 'self'`、`X-Frame-Options: SAMEORIGIN`）；CSP 必须允许 DSH 同源 iframe 嵌入，不得改成拒绝同源或允许跨源。
+- `/ziwei/ai` 在模型调用前必须按连接来源地址做进程内限流（默认 60 秒 20 次，可用 `DSH_ZIWEI_AI_RATE_LIMIT` / `DSH_ZIWEI_AI_RATE_WINDOW_MS` 调整，`0` 关闭）；超限回 429 且不调用模型。它不是认证、多用户配额或账单控制。
 
 ## 严重程度口径
 

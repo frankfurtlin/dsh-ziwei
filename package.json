@@ -36,7 +36,7 @@
     "README.md"
   ],
   "scripts": {
-    "check": "node --check lib/index.js && node --check client.js",
+    "check": "node --check lib/index.js && node --check lib/ai.js && node --check lib/birth-store.js && node --check lib/security-headers.js && node --check client.js",
     "test": "node --test test/*.test.mjs",
     "verify": "node verify.mjs",
     "self-check": "bash scripts/check.sh",

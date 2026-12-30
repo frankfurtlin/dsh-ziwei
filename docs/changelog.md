@@ -454,6 +454,24 @@ DSH 0.4.0-rc.1 移除了 `connection.requestRejection(req)`，host 半的登录�
 线上 DSH 0.4.0-rc.1 实测：`/ziwei/` 无 cookie 401、带 DSH cookie 通过鉴权返回 308；
 旧版分支保持原样。
 
+## 22. 安全加固（2026-12-30）
+
+针对 `docs/security/threat-model.md`「已知限制」里可低风险收窄的几项：
+
+- `/ziwei/ai` 加进程内固定窗口限流（默认每连接来源地址 60 秒 20 次，
+  `DSH_ZIWEI_AI_RATE_LIMIT` / `DSH_ZIWEI_AI_RATE_WINDOW_MS` 可调，`0` 关闭），
+  超限回 `429` + `Retry-After`，且不再调用模型；
+- `/ziwei/*` 所有响应统一加 `nosniff`、`Referrer-Policy`、`Permissions-Policy`、
+  CSP `frame-ancestors 'self'; object-src 'none'; base-uri 'self'`、
+  `X-Frame-Options: SAMEORIGIN`。CSP 保留 DSH 同源 iframe 嵌入，不设 `script-src`
+  （Next 首屏主题脚本是内联的）；
+- 删除无引用的 `app/lib/ziwei/history.ts`（`ziwei_history` localStorage 死代码）；
+- 补 `test/ai-rate-limit.test.mjs`、`test/security-headers.test.mjs`
+  与 `test/fake-http.mjs`（假 ctx/req/res + 回环桩上游，不依赖浏览器、DSH 或外部网络）。
+
+分享链接过期/撤销、单用户无记录授权、明文生辰、验收脚本凭据/临时目录残留等仍在
+threat-model 里标为「已接受」或「待产品决策」，代码未改。
+
 ## 提交记录
 
 

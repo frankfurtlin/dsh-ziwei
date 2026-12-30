@@ -102,6 +102,7 @@ scripts/install-hooks.sh    # 装 pre-commit，静态不过就提交不了
 | `cordis.patch.yml` | `- insert: [{id: dsh-ziwei, name: dsh-ziwei}]`，id 必须等于包名 |
 | `lib/index.js` | host 半：注册 `prefix /ziwei` 反向代理 → `http://127.0.0.1:8815`，先过 DSH 自己的登录闸门；`/ziwei/ai`（模型解读）与 `/ziwei/birth`（生辰配置）走自己的 handler |
 | `lib/ai.js` | host 半：解读接口，用 `ctx.llm.stream()` 调宿主模型，SSE 流式回吐 |
+| `lib/security-headers.js` | host 半：`/ziwei/*` 统一附加基础安全响应头（允许 DSH 同源 iframe 嵌入） |
 | `lib/birth-store.js` | host 半：生辰的服务端存储，读写 `$DSH_HOME/ziwei/birth.json`（0600） |
 | `client.js` | client 半：注册侧栏行（panellist 座位）+ 主面板（main 座位，keyed=`ziwei`）；面板顶部分段控件切换排盘/合盘/古籍/百科四个视图，内嵌同源 iframe |
 | `verify.mjs` | 真实浏览器验收（playwright，47 项），默认打测试实例，可指定生产地址 |
@@ -217,6 +218,17 @@ scripts/install-hooks.sh    # 装 pre-commit，静态不过就提交不了
 
 所以 `/ziwei` 跟着 DSH 走，公网既没有匿名入口，也不需要额外维护一套鉴权。
 `/ziwei/*` 之外的其他路径仍然 404，不会借道转发到别的服务。
+
+通过闸门后，`/ziwei/*` 的所有响应（反代页面、生辰接口、解读 SSE、401/405/429/502 等）统一带
+`X-Content-Type-Options: nosniff`、`Referrer-Policy: no-referrer`、`Permissions-Policy`
+（禁用摄像头/麦克风/定位/支付/USB）、CSP `frame-ancestors 'self'; object-src 'none'; base-uri 'self'`
+和 `X-Frame-Options: SAMEORIGIN`。`frame-ancestors 'self'` 是 DSH 同源 iframe 能嵌入的前提，
+不能改成 `none`；为保证 Next 首屏主题脚本可用，未设置 `script-src`。
+
+`/ziwei/ai` 在调用模型前按连接来源地址做进程内固定窗口限流：默认 60 秒 20 次，
+`DSH_ZIWEI_AI_RATE_LIMIT` 覆盖次数（`0` 关闭），`DSH_ZIWEI_AI_RATE_WINDOW_MS` 覆盖窗口毫秒；
+超限返回 `429` 与 `Retry-After`，不再调用模型。它是额度缓释，不是按用户配额：重启清零、
+不跨进程共享，经本机反代时多个客户端可能共享同一来源地址。
 
 ### 「让 DSH 解读」怎么工作
 
