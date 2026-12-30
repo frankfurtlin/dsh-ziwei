@@ -37,6 +37,7 @@
   ],
   "scripts": {
     "check": "node --check lib/index.js && node --check client.js",
+    "test": "node --test test/*.test.mjs",
     "verify": "node verify.mjs",
     "self-check": "bash scripts/check.sh",
     "self-check:static": "bash scripts/check.sh --static",
